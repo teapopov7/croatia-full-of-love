@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Croatia Full of Love — @croatiafulloflove</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --sky-top: #E9F6FF;
+      --sky-mid: #CBE8FA;
+      --sky-sea: #9AD0F2;
+      --ink: #163A5F;
+      --muted: #46698A;
+      --gold: #C99A2E;
+      --gold-light: #F5E1A4;
+      --glass: rgba(255, 255, 255, 0.84);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-sea) 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* HERO: gotova slika hero.jpg + nevidljive klikabilne zone preko elemenata */
+    .hero {
+      position: relative;
+      width: 100%;
+      background: #12365c;
+      line-height: 0;
+      overflow: hidden;
+    }
+    .hero img.hero-bg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .hero-hotspot {
+      position: absolute;
+      z-index: 15;
+      display: block;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      text-decoration: none;
+    }
+    .hero-hotspot:focus-visible {
+      outline: 2px solid #F6E3AA;
+      outline-offset: 2px;
+    }
+
+    /* Padajući izbornik ispod malog loga gore lijevo */
+    .logo-menu {
+      position: fixed;
+      top: 66px;
+      left: 20px;
+      z-index: 2500;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 175px;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(245, 251, 255, 0.97);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 16px 36px rgba(22, 58, 95, 0.24);
+    }
+    .logo-menu.open { display: flex; }
+    .logo-menu button {
+      width: 100%;
+      text-align: left;
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .logo-menu button:hover { background: var(--gold-light); }
+
+    section { padding: 42px 20px; max-width: 1260px; margin: 0 auto; }
+    .sec-head { text-align: center; margin-bottom: 20px; }
+    .sec-head h2 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+      color: var(--ink);
+      margin-bottom: 6px;
+      text-shadow: 0 2px 12px rgba(255,255,255,0.85);
+    }
+    .sec-head p { color: var(--muted); font-weight: 500; }
+
+    /* Tražilica + 4 vremenske kartice */
+    .search-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .search-row input {
+      width: min(460px, 100%);
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(201, 154, 46, 0.75);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-results { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+    .chip-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 154, 46, 0.75);
+      background: rgba(255,255,255,0.92);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn:hover { background: var(--gold-light); }
+
+    .weather-toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 11px 16px;
+      border-radius: 20px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(201, 154, 46, 0.65);
+      box-shadow: 0 12px 28px rgba(22, 58, 95, 0.1);
+    }
+    .weather-picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: 1 1 520px; }
+    .weather-picker select, .weather-picker input {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(201, 154, 46, 0.72);
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .weather-picker input { min-width: 210px; flex: 1 1 210px; }
+    .btn-sky {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(180deg, #FFF7DC, #EBC76B);
+      color: var(--ink);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 12.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-outline-sky {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(22, 58, 95, 0.25);
+      background: #fff;
+      color: var(--ink);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 12.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .weather-cards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .wx-banner-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      padding: 16px 18px;
+      min-height: 112px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      cursor: pointer;
+      border: 2px solid rgba(201, 154, 46, 0.55);
+      box-shadow: 0 14px 28px rgba(22, 58, 95, 0.18);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .wx-banner-card:hover { transform: translateY(-3px); }
+    .wx-banner-card.selected {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 225, 164, 0.85), 0 18px 34px rgba(22, 58, 95, 0.24);
+    }
+    .wx-banner-card.theme-sun   { background: linear-gradient(115deg, #F07A6B 0%, #F5A65B 62%, #F9D448 100%); }
+    .wx-banner-card.theme-sky   { background: linear-gradient(115deg, #3D8EC9 0%, #58B4D1 65%, #9CE0DB 100%); }
+    .wx-banner-card.theme-rain  { background: linear-gradient(115deg, #475E75 0%, #2C3E50 65%, #1B2938 100%); }
+    .wx-banner-card.theme-snow  { background: linear-gradient(115deg, #9EC5E0 0%, #BFDDF2 65%, #E4F2FC 100%); color: var(--ink); }
+    .wx-banner-card.theme-night { background: linear-gradient(115deg, #102542 0%, #1D3F6E 65%, #2D6A9F 100%); }
+    .wx-left { display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+    .wx-cond { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .wx-big-temp { font-family: 'Montserrat', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; }
+    .wx-right { text-align: right; z-index: 1; display: flex; flex-direction: column; gap: 2px; }
+    .wx-clock { font-family: 'Montserrat', sans-serif; font-size: 1.05rem; font-weight: 800; }
+    .wx-date { font-size: 11px; opacity: 0.92; }
+    .wx-place { font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 700; }
+
+    /* 4 kartice činjenica */
+    .facts-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .fact-box {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(201, 154, 46, 0.7);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 14px 32px rgba(22, 58, 95, 0.11);
+      min-width: 0;
+    }
+    .fact-box h3 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.02rem;
+      color: var(--ink);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(201, 154, 46, 0.45);
+    }
+    .fact-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .fact-list li { font-size: 13px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+    .fact-list strong { color: var(--ink); }
+
+    /* Karta */
+    .map-box {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(201, 154, 46, 0.65);
+      border-radius: 24px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(32, 96, 150, 0.14);
+    }
+    #map { height: 560px; border-radius: 18px; background: #CBE8FA; }
+    .city-label {
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      border: 1px solid rgba(201, 154, 46, 0.85);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(22, 58, 95, 0.16);
+      cursor: pointer;
+    }
+    .leaflet-tooltip-right.city-label::before,
+    .leaflet-tooltip-left.city-label::before,
+    .leaflet-tooltip-top.city-label::before,
+    .leaflet-tooltip-bottom.city-label::before { display: none; }
+
+    /* Destinacijska stranica */
+    #destination-page { display: none; padding: 26px 20px 6px; max-width: 1060px; margin: 0 auto; }
+    #destination-page.active { display: block; }
+    .dest-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid rgba(201, 154, 46, 0.75);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 55px rgba(22, 58, 95, 0.15);
+    }
+    .dest-hero-img { width: 100%; max-height: 440px; object-fit: contain; display: block; background: linear-gradient(135deg, #dff2ff, #b8dff9); }
+    .dest-content { padding: 24px 30px; }
+    .dest-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .dest-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9A6F14;
+      background: rgba(245, 225, 164, 0.6);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+    .dest-title { font-family: 'Montserrat', sans-serif; font-size: clamp(1.8rem, 3.6vw, 2.4rem); color: var(--ink); margin-bottom: 8px; }
+    .dest-story { font-size: 1.02rem; line-height: 1.65; color: var(--muted); margin-bottom: 10px; }
+    .dest-credit { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .dest-credit a { color: var(--ink); font-weight: 700; text-decoration: none; }
+    .dest-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Uredničke kartice */
+    .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .card-link { display: block; text-decoration: none; color: inherit; }
+    .card {
+      position: relative;
+      height: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1.5px solid rgba(201, 154, 46, 0.7);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 16px 34px rgba(22, 58, 95, 0.12);
+      transition: transform 0.22s ease;
+    }
+    .card-link:hover .card { transform: translateY(-4px); }
+    .card img { width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; display: block; }
+    .card-ig-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 2;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(201, 154, 46, 0.85);
+    }
+    .card-body { padding: 14px 18px 18px; }
+    .card-body h3 { font-family: 'Montserrat', sans-serif; color: var(--ink); margin-bottom: 6px; }
+    .card-body p { color: var(--muted); font-size: 14px; }
+
+    /* Modal "O nama / Privatnost" */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 58, 95, 0.52);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 3000;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-about {
+      background: linear-gradient(180deg, #F5FBFF, #DCEFF9);
+      border-radius: 24px;
+      max-width: 520px;
+      width: 100%;
+      padding: 28px 30px;
+      border: 2px solid var(--gold);
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(22, 58, 95, 0.28);
+    }
+    .modal-about h3 { font-family: 'Montserrat', sans-serif; margin-bottom: 14px; color: var(--ink); text-align: center; }
+    .modal-about p { line-height: 1.7; color: var(--ink); font-size: 14.5px; margin-bottom: 12px; }
+    .modal-about p:last-child { margin-bottom: 0; }
+    .modal-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap; }
+    .modal-tab {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(201, 154, 46, 0.75);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-tab.active { background: linear-gradient(180deg, #FFF7DC, #EBC76B); border-color: var(--gold); }
+    .modal-panel { display: none; }
+    .modal-panel.active { display: block; }
+    .modal-footer-btn { text-align: center; margin-top: 20px; }
+    .modal-footer-btn button {
+      padding: 10px 26px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    footer {
+      background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(143, 198, 236, 0.85));
+      border-top: 1px solid rgba(201, 154, 46, 0.55);
+      color: var(--ink);
+      text-align: center;
+      padding: 34px 20px;
+    }
+    footer a { color: var(--ink); text-decoration: none; font-weight: 800; }
+
+    @media (max-width: 1120px) {
+      .weather-cards-4, .facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      #map { height: 420px; }
+    }
+    @media (max-width: 640px) {
+      .weather-cards-4, .facts-grid, .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header id="hero" class="hero">
+    <img class="hero-bg" src="hero.jpg" alt="Croatia Full of Love — Istraži Hrvatsku" />
+
+    <!-- Klikabilne zone preko elemenata nacrtanih na slici -->
+    <button type="button" class="hero-hotspot" style="left:4.5%; top:1.5%; width:5%; height:8.5%;" onclick="toggleLogoMenu(event)" aria-label="O nama i Privatnost" title="O nama / Privatnost"></button>
+
+    <a class="hero-hotspot" href="#karta" style="left:15%; top:2.2%; width:5%; height:5%;" aria-label="Karta"></a>
+    <a class="hero-hotspot" href="#prognoza-4" style="left:21%; top:2.2%; width:12%; height:5%;" aria-label="Vremenska prognoza"></a>
+    <a class="hero-hotspot" href="#kartica-gradovi" style="left:33.5%; top:2.2%; width:9%; height:5%;" aria-label="Gradovi i priče"></a>
+    <a class="hero-hotspot" href="#kartica-priroda" style="left:43.5%; top:2.2%; width:9.5%; height:5%;" aria-label="Priroda i plaže"></a>
+    <a class="hero-hotspot" href="#kartica-gastro" style="left:53.5%; top:2.2%; width:9.5%; height:5%;" aria-label="Kultura i gastro"></a>
+    <a class="hero-hotspot" href="#kartica-advent" style="left:63.5%; top:2.2%; width:10%; height:5%;" aria-label="Zima u Hrvatskoj"></a>
+    <button type="button" class="hero-hotspot" style="left:74%; top:2%; width:5%; height:5.5%;" onclick="setLang(currentLang === 'hr' ? 'en' : 'hr')" aria-label="Promijeni jezik HR / EN" title="HR / EN"></button>
+    <a class="hero-hotspot" href="https://www.instagram.com/croatiafulloflove/" target="_blank" rel="noopener" style="left:82%; top:2%; width:14%; height:5.5%;" aria-label="Instagram @croatiafulloflove"></a>
+
+    <a class="hero-hotspot" href="#karta" style="left:30%; top:72%; width:12%; height:9%;" aria-label="Otvori kartu"></a>
+    <a class="hero-hotspot" href="#kartice" style="left:42.5%; top:72%; width:10.5%; height:9%;" aria-label="Čitaj priče"></a>
+    <a class="hero-hotspot" href="#cinjenice" style="left:53.5%; top:72%; width:15.5%; height:9%;" aria-label="Hrvatska u brojkama"></a>
+    <a class="hero-hotspot" href="#prognoza-4" style="left:43%; top:89%; width:14%; height:7%;" aria-label="Dobro došli"></a>
+  </header>
+
+  <div id="logo-menu" class="logo-menu" role="menu">
+    <button type="button" role="menuitem" onclick="openAboutTab('about')">O nama</button>
+    <button type="button" role="menuitem" onclick="openAboutTab('privacy')">Privatnost</button>
+  </div>
+
+  <!-- 1) 4 VREMENSKE KARTICE -->
+  <section id="prognoza-4" aria-live="polite">
+    <div class="sec-head">
+      <h2 data-i18n="wxTitle">Vremenska prognoza</h2>
+      <p data-i18n="wxSub">Pretraži grad ili otok s karte i zamijeni bilo koju od 4 kartice</p>
+    </div>
+
+    <div class="weather-toolbar">
+      <div class="weather-picker">
+        <select id="wx-slot-select" aria-label="Odaberi karticu za zamjenu">
+          <option value="0">Kartica 1</option>
+          <option value="1">Kartica 2</option>
+          <option value="2">Kartica 3</option>
+          <option value="3">Kartica 4</option>
+        </select>
+        <input id="wx-city-search" type="search" list="wx-cities-datalist" placeholder="Upiši ili odaberi bilo koji grad s karte..." />
+        <button id="wx-replace-btn" class="btn-sky" type="button" onclick="applyWeatherCityFromInput()">Zamijeni</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="chip-btn" type="button" onclick="resetWeatherSlots()">Zagreb · Split · Zadar · Dubrovnik</button>
+        <button class="chip-btn" type="button" title="Refresh" onclick="fetchShowcaseWeather()">↻</button>
+      </div>
+    </div>
+
+    <datalist id="wx-cities-datalist"></datalist>
+    <div id="weather-cards-4" class="weather-cards-4"></div>
+  </section>
+
+  <!-- 2) 4 KARTICE ČINJENICA I ZANIMLJIVOSTI -->
+  <section id="cinjenice">
+    <div class="sec-head">
+      <h2 data-i18n="factsTitle">Hrvatska u brojkama i pričama</h2>
+      <p data-i18n="factsSub">Osnovni podaci, rekordi, izumi te priroda i kultura</p>
+    </div>
+    <div class="facts-grid">
+      <article class="fact-box">
+        <h3 data-i18n="fBasicTitle">Osnovni podaci</h3>
+        <ul class="fact-list">
+          <li data-i18n-html="fCapital"><strong>Glavni grad i stanovništvo.</strong> Glavni grad je Zagreb, u kojem živi otprilike četvrtina od ukupno 3 871 833 stanovnika.</li>
+          <li data-i18n-html="fCurrency"><strong>Valuta i članstva.</strong> Službeni jezik je hrvatski, valuta je euro (€), a zemlja je članica EU-a, NATO-a i Schengenskog prostora.</li>
+          <li data-i18n-html="fArea"><strong>Površina i uprava.</strong> Kopnena površina iznosi oko 56 561 km², a teritorij je podijeljen na 20 županija i Grad Zagreb.</li>
+        </ul>
+      </article>
+      <article class="fact-box">
+        <h3 data-i18n="fRecordsTitle">Zanimljivosti i rekordi</h3>
+        <ul class="fact-list">
+          <li data-i18n-html="fTie"><strong>Domovina kravate.</strong> Kravata potječe od hrvatskih vojnika iz 17. stoljeća, čije su marame oko vrata oduševile francuskog kralja Luja XIV.</li>
+          <li data-i18n-html="fHum"><strong>Najmanji grad na svijetu.</strong> Istarski gradić Hum nosi titulu najmanjeg grada na svijetu sa svega nekoliko desetaka stanovnika.</li>
+          <li data-i18n-html="fIslands"><strong>Tisuću otoka.</strong> Hrvatska obala obuhvaća više od 1200 otoka, otočića i hridi, od kojih je naseljeno manje od pedeset.</li>
+          <li data-i18n-html="fMljet"><strong>Otok na otoku.</strong> Na otoku Mljetu nalazi se Veliko jezero usred kojeg je smješten otočić Sveta Marija.</li>
+          <li data-i18n-html="fOrgan"><strong>Morske orgulje.</strong> Zadar ima prve orgulje na svijetu koje proizvode glazbu isključivo pod utjecajem morskih valova i vjetra.</li>
+          <li data-i18n-html="fFunicular"><strong>Najkraća žičara.</strong> Zagrebačka uspinjača duga je svega 66 metara i slovi za jednu od najkraćih žičara namijenjenih javnom prijevozu na svijetu.</li>
+        </ul>
+      </article>
+      <article class="fact-box">
+        <h3 data-i18n="fInvTitle">Izumi i velikani</h3>
+        <ul class="fact-list">
+          <li data-i18n-html="fPenkala"><strong>Mehanička olovka.</strong> Zagrebački izumitelj Slavoljub Eduard Penkala patentirao je prvu mehaničku olovku (penkalu) i nalivpero s čvrstom tintom.</li>
+          <li data-i18n-html="fTorpedo"><strong>Torpedo.</strong> Riječanin Ivan Lupis Vukić osmislio je prvi torpedo na svijetu u 19. stoljeću.</li>
+          <li data-i18n-html="fFingerprints"><strong>Daktiloskopija.</strong> Ivan Vučetić razvio je sustav identifikacije pomoću otisaka prstiju koji je prvi put uspješno primijenjen u kriminalistici.</li>
+          <li data-i18n-html="fMp3"><strong>Prvi MP3 player.</strong> Tomislav Uzelac izradio je 1997. godine AMP MP3 Player, prvi softverski program za reprodukciju MP3 glazbe na temelju kojeg je kasnije nastao Winamp.</li>
+          <li data-i18n-html="fMinds"><strong>Znanstveni umovi.</strong> U Hrvatskoj je rođen izumitelj Nikola Tesla, kao i geofizičar Andrija Mohorovičić, po kojem je nazvan sloj u Zemljinoj unutrašnjosti (Mohorovičićev diskontinuitet).</li>
+        </ul>
+      </article>
+      <article class="fact-box">
+        <h3 data-i18n="fNatureTitle">Priroda i kultura</h3>
+        <ul class="fact-list">
+          <li data-i18n-html="fProtected"><strong>Zaštićena priroda.</strong> Gotovo deset posto površine Hrvatske zaštićeno je kroz 8 nacionalnih parkova i 12 parkova prirode, među kojima se ističu Plitvička jezera i Krka.</li>
+          <li data-i18n-html="fBreeds"><strong>Pasmine i biljke.</strong> Poznata pasmina pasa dalmatiner vuče podrijetlo iz Dalmacije, a nacionalni cvijet Hrvatske je perunika (iris).</li>
+          <li data-i18n-html="fWord"><strong>Najduža riječ.</strong> Jedna od najdužih riječi u hrvatskom jeziku ima 30 slova i glasi <em>prijestolonasljednikovičičinima</em>.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3) KARTA TVOJE HRVATSKE -->
+  <section id="karta">
+    <div class="sec-head">
+      <h2 data-i18n="mapTitle">Karta tvoje Hrvatske</h2>
+      <p data-i18n="mapSub">Klikni na ime grada ili otoka na satelitskoj karti za njegovu posebnu stranicu</p>
+    </div>
+
+    <div class="search-row" style="margin-bottom: 18px;">
+      <input id="dest-search" type="search" list="wx-cities-datalist" placeholder="Pretraži grad ili otok (npr. Šolta, Samobor, Sinj, Hvar)..." oninput="renderSearchChips()" />
+    </div>
+    <div id="search-results" class="search-results"></div>
+
+    <div class="map-box">
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <!-- DESTINACIJSKA KARTICA -->
+  <section id="destination-page">
+    <div class="dest-card">
+      <img id="dest-img" class="dest-hero-img" src="" alt="" />
+      <div class="dest-content">
+        <div class="dest-top-bar">
+          <span id="dest-badge" class="dest-badge">Destinacija</span>
+          <button id="dest-back" class="btn-outline-sky" onclick="closeDestinationPage()">← Natrag na kartu</button>
+        </div>
+        <h1 id="dest-title" class="dest-title"></h1>
+        <p id="dest-story" class="dest-story"></p>
+        <p id="dest-credit" class="dest-credit">Ilustracija: @croatiafulloflove</p>
+        <div class="dest-actions">
+          <a id="dest-gmaps" class="btn-sky" href="#" target="_blank" rel="noopener">Otvori na Google Maps</a>
+          <button id="dest-copy" class="btn-outline-sky" onclick="copyDestLink()">Kopiraj link stranice</button>
+          <button id="dest-prev" class="btn-outline-sky" onclick="stepDestination(-1)">← Prethodno</button>
+          <button id="dest-next" class="btn-outline-sky" onclick="stepDestination(1)">Sljedeće →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4) UREDNIČKE KARTICE -->
+  <section id="kartice">
+    <div class="sec-head">
+      <h2 data-i18n="cardsTitle">Uvale, gradovi i okusi</h2>
+      <p data-i18n="cardsSub">Upoznaj skrivene kutke, prirodu, gastronomiju i tradiciju</p>
+    </div>
+    <div class="cards">
+      <a id="kartica-gradovi" class="card-link" href="https://www.instagram.com/croatiafulloflove/" target="_blank" rel="noopener">
+        <article class="card">
+          <span class="card-ig-badge">IG serijal →</span>
+          <img src="setnje.jpg" alt="Gradovi i gradske priče" />
+          <div class="card-body">
+            <h3 data-i18n="c1Title">Gradovi i gradske priče</h3>
+            <p data-i18n="c1Desc">Kameni portuni, uske ulice, jutarnje kave na rivi i svakodnevni život.</p>
+          </div>
+        </article>
+      </a>
+      <a id="kartica-priroda" class="card-link" href="https://www.instagram.com/croatiafulloflove/" target="_blank" rel="noopener">
+        <article class="card">
+          <span class="card-ig-badge">IG serijal →</span>
+          <img src="priroda.jpg" alt="Priroda, plaže i vidikovci" />
+          <div class="card-body">
+            <h3 data-i18n="c2Title">Priroda, plaže i vidikovci</h3>
+            <p data-i18n="c2Desc">Vidikovci iznad borovih šuma i kristalno čiste jadranske uvale.</p>
+          </div>
+        </article>
+      </a>
+      <a id="kartica-gastro" class="card-link" href="https://www.instagram.com/croatiafulloflove/" target="_blank" rel="noopener">
+        <article class="card">
+          <span class="card-ig-badge">IG gastro →</span>
+          <img src="gastronomija.jpg" alt="Kultura i gastronomija" />
+          <div class="card-body">
+            <h3 data-i18n="c3Title">Kultura i gastronomija</h3>
+            <p data-i18n="c3Desc">Konobe, maslinova ulja, autohtona vina i sezonska jela.</p>
+          </div>
+        </article>
+      </a>
+      <a id="kartica-advent" class="card-link" href="https://www.instagram.com/croatiafulloflove/" target="_blank" rel="noopener">
+        <article class="card">
+          <span class="card-ig-badge">IG zima →</span>
+          <img src="advent.jpg" alt="Zima u Hrvatskoj (Advent)" />
+          <div class="card-body">
+            <h3 data-i18n="c4Title">Zima u Hrvatskoj (Advent)</h3>
+            <p data-i18n="c4Desc">Lampice, cimet, kuhano vino i zimski ugođaj diljem zemlje.</p>
+          </div>
+        </article>
+      </a>
+    </div>
+  </section>
+
+  <!-- Modal O nama / Privatnost -->
+  <div id="about-modal" class="modal" onclick="if(event.target===this)closeAbout()">
+    <div class="modal-about" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+      <h3 id="modal-heading">O nama</h3>
+      <div class="modal-tabs" role="tablist">
+        <button id="tab-about" class="modal-tab active" type="button" role="tab" aria-selected="true" onclick="switchAboutTab('about')">O nama</button>
+        <button id="tab-privacy" class="modal-tab" type="button" role="tab" aria-selected="false" onclick="switchAboutTab('privacy')">Privatnost</button>
+      </div>
+      <div id="panel-about" class="modal-panel active" role="tabpanel">
+        <p><strong>@croatiafulloflove</strong> je osobni i urednički vodič kroz Hrvatsku — od skrivenih uvala i otočnih luka do starih gradskih jezgri, vidikovaca, domaćih konoba i zimskih trgova pod lampicama.</p>
+        <p>Ideja stranice je da na jednom mjestu spoji satelit-kartu, aktualnu vremensku prognozu, zanimljivosti i kratke priče koje se čitaju polako, bez žurbe, uz dvojezičnu podršku (HR / EN).</p>
+        <p>Svako mjesto ima svoju atmosferu: negdje je to jutarnja kava na rivi i miris borovine, negdje kamen koji pamti stoljeća, a negdje tanjur koji podsjeća na obitelj i sezonu.</p>
+        <p>Projekt se stalno nadograđuje novim destinacijama, fotografijama i bilješkama s putovanja.</p>
+      </div>
+      <div id="panel-privacy" class="modal-panel" role="tabpanel">
+        <p><strong>Svrha i privatnost:</strong> Ova stranica nema obrasce za registraciju, ne prodaje podatke i ne koristi marketinške kolačiće za praćenje po drugim web-stranicama.</p>
+        <p><strong>Lokalna pohrana u pregledniku:</strong> Kako bi stranica zapamtila tvoj izbor (npr. jezik HR/EN ili raspored vremenskih kartica), koristi se isključivo lokalna pohrana (<code>localStorage</code>) na tvom uređaju.</p>
+        <p><strong>Vanjski servisi i poveznice:</strong> Za kartu se učitavaju Leaflet i Esri satelitske pločice, za vremensku prognozu Open-Meteo API, a klik na Instagram ili Google Maps vodi na vanjske platforme prema njihovim pravilima privatnosti.</p>
+        <p><strong>Autorske napomene:</strong> Vizuali, tekstovi i odabir lokacija namijenjeni su informativnom i inspirativnom pregledu u sklopu @croatiafulloflove.</p>
+      </div>
+      <div class="modal-footer-btn">
+        <button type="button" onclick="closeAbout()">Zatvori</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p><a href="https://www.instagram.com/croatiafulloflove/" target="_blank" rel="noopener">@croatiafulloflove</a></p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const i18n = {
+      hr: {
+        wxTitle: 'Vremenska prognoza', wxSub: 'Pretraži grad ili otok s karte i zamijeni bilo koju od 4 kartice',
+        mapTitle: 'Karta tvoje Hrvatske', mapSub: 'Klikni na ime grada ili otoka na satelitskoj karti za njegovu posebnu stranicu',
+        searchPh: 'Pretraži grad ili otok (npr. Šolta, Samobor, Sinj, Hvar)...', wxSearchPh: 'Upiši ili odaberi bilo koji grad s karte...',
+        replaceBtn: 'Zamijeni', factsTitle: 'Hrvatska u brojkama i pričama', factsSub: 'Osnovni podaci, rekordi, izumi te priroda i kultura',
+        fBasicTitle: 'Osnovni podaci',
+        fCapital: '<strong>Glavni grad i stanovništvo.</strong> Glavni grad je Zagreb, u kojem živi otprilike četvrtina od ukupno 3 871 833 stanovnika.',
+        fCurrency: '<strong>Valuta i članstva.</strong> Službeni jezik je hrvatski, valuta je euro (€), a zemlja je članica EU-a, NATO-a i Schengenskog prostora.',
+        fArea: '<strong>Površina i uprava.</strong> Kopnena površina iznosi oko 56 561 km², a teritorij je podijeljen na 20 županija i Grad Zagreb.',
+        fRecordsTitle: 'Zanimljivosti i rekordi',
+        fTie: '<strong>Domovina kravate.</strong> Kravata potječe od hrvatskih vojnika iz 17. stoljeća, čije su marame oko vrata oduševile francuskog kralja Luja XIV.',
+        fHum: '<strong>Najmanji grad na svijetu.</strong> Istarski gradić Hum nosi titulu najmanjeg grada na svijetu sa svega nekoliko desetaka stanovnika.',
+        fIslands: '<strong>Tisuću otoka.</strong> Hrvatska obala obuhvaća više od 1200 otoka, otočića i hridi, od kojih je naseljeno manje od pedeset.',
+        fMljet: '<strong>Otok na otoku.</strong> Na otoku Mljetu nalazi se Veliko jezero usred kojeg je smješten otočić Sveta Marija.',
+        fOrgan: '<strong>Morske orgulje.</strong> Zadar ima prve orgulje na svijetu koje proizvode glazbu isključivo pod utjecajem morskih valova i vjetra.',
+        fFunicular: '<strong>Najkraća žičara.</strong> Zagrebačka uspinjača duga je svega 66 metara i slovi za jednu od najkraćih žičara namijenjenih javnom prijevozu na svijetu.',
+        fInvTitle: 'Izumi i velikani',
+        fPenkala: '<strong>Mehanička olovka.</strong> Zagrebački izumitelj Slavoljub Eduard Penkala patentirao je prvu mehaničku olovku (penkalu) i nalivpero s čvrstom tintom.',
+        fTorpedo: '<strong>Torpedo.</strong> Riječanin Ivan Lupis Vukić osmislio je prvi torpedo na svijetu u 19. stoljeću.',
+        fFingerprints: '<strong>Daktiloskopija.</strong> Ivan Vučetić razvio je sustav identifikacije pomoću otisaka prstiju koji je prvi put uspješno primijenjen u kriminalistici.',
+        fMp3: '<strong>Prvi MP3 player.</strong> Tomislav Uzelac izradio je 1997. godine AMP MP3 Player, prvi softverski program za reprodukciju MP3 glazbe na temelju kojeg je kasnije nastao Winamp.',
+        fMinds: '<strong>Znanstveni umovi.</strong> U Hrvatskoj je rođen izumitelj Nikola Tesla, kao i geofizičar Andrija Mohorovičić, po kojem je nazvan sloj u Zemljinoj unutrašnjosti (Mohorovičićev diskontinuitet).',
+        fNatureTitle: 'Priroda i kultura',
+        fProtected: '<strong>Zaštićena priroda.</strong> Gotovo deset posto površine Hrvatske zaštićeno je kroz 8 nacionalnih parkova i 12 parkova prirode, među kojima se ističu Plitvička jezera i Krka.',
+        fBreeds: '<strong>Pasmine i biljke.</strong> Poznata pasmina pasa dalmatiner vuče podrijetlo iz Dalmacije, a nacionalni cvijet Hrvatske je perunika (iris).',
+        fWord: '<strong>Najduža riječ.</strong> Jedna od najdužih riječi u hrvatskom jeziku ima 30 slova i glasi <em>prijestolonasljednikovičičinima</em>.',
+        cardsTitle: 'Uvale, gradovi i okusi', cardsSub: 'Upoznaj skrivene kutke, prirodu, gastronomiju i tradiciju',
+        c1Title: 'Gradovi i gradske priče', c1Desc: 'Kameni portuni, uske ulice, jutarnje kave na rivi i svakodnevni život.',
+        c2Title: 'Priroda, plaže i vidikovci', c2Desc: 'Vidikovci iznad borovih šuma i kristalno čiste jadranske uvale.',
+        c3Title: 'Kultura i gastronomija', c3Desc: 'Konobe, maslinova ulja, autohtona vina i sezonska jela.',
+        c4Title: 'Zima u Hrvatskoj (Advent)', c4Desc: 'Lampice, cimet, kuhano vino i zimski ugođaj diljem zemlje.',
+        backMap: '← Natrag na kartu', gmaps: 'Otvori na Google Maps', copyLink: 'Kopiraj link stranice', copied: 'Kopirano!',
+        prev: '← Prethodno', next: 'Sljedeće →', loading: 'Učitavanje...',
+        wx: { 0: 'Vedro', 1: 'Pretežno vedro', 2: 'Djelomično oblačno', 3: 'Oblačno', 45: 'Magla', 61: 'Slaba kiša', 63: 'Kiša', 80: 'Pljuskovi', 95: 'Grmljavina' }
+      },
+      en: {
+        wxTitle: 'Weather Forecast', wxSub: 'Search any city or island from the map and swap any of the 4 cards',
+        mapTitle: 'Map of Your Croatia', mapSub: 'Click a city or island on the satellite map to open its dedicated page',
+        searchPh: 'Search a city or island (e.g. Šolta, Samobor, Sinj, Hvar)...', wxSearchPh: 'Type or pick any city from the map...',
+        replaceBtn: 'Replace', factsTitle: 'Croatia in Numbers & Stories', factsSub: 'Key facts, records, inventions, nature, and culture',
+        fBasicTitle: 'Key Facts',
+        fCapital: '<strong>Capital & Population.</strong> The capital is Zagreb, home to roughly a quarter of the 3,871,833 total population.',
+        fCurrency: '<strong>Currency & Memberships.</strong> The official language is Croatian, the currency is the euro (€), and the country is in the EU, NATO, and Schengen.',
+        fArea: '<strong>Area & Administration.</strong> Land area is around 56,561 km², divided into 20 counties and the City of Zagreb.',
+        fRecordsTitle: 'Highlights & Records',
+        fTie: '<strong>Home of the Cravat.</strong> The necktie traces back to 17th-century Croatian soldiers whose neckwear impressed King Louis XIV.',
+        fHum: '<strong>Smallest Town.</strong> Istria’s Hum is known as the smallest town in the world with just a few dozen residents.',
+        fIslands: '<strong>Over a Thousand Islands.</strong> The coast spans more than 1,200 islands, islets, and reefs, with fewer than fifty inhabited.',
+        fMljet: '<strong>Island on an Island.</strong> Mljet’s Veliko Jezero holds the tiny islet of Sveta Marija.',
+        fOrgan: '<strong>Sea Organ.</strong> Zadar features the world’s first organ powered by sea waves and wind.',
+        fFunicular: '<strong>Shortest Funicular.</strong> Zagreb’s funicular is just 66 meters long, among the shortest public lines globally.',
+        fInvTitle: 'Inventions & Minds',
+        fPenkala: '<strong>Mechanical Pencil.</strong> Slavoljub Eduard Penkala patented the mechanical pencil and solid-ink fountain pen.',
+        fTorpedo: '<strong>Torpedo.</strong> Rijeka native Ivan Lupis Vukić designed an early self-propelled torpedo in the 19th century.',
+        fFingerprints: '<strong>Fingerprinting.</strong> Ivan Vučetić developed a fingerprint identification system first successfully applied in forensics.',
+        fMp3: '<strong>Early MP3 Player.</strong> In 1997, Tomislav Uzelac created AMP MP3 Player, laying groundwork that led to Winamp.',
+        fMinds: '<strong>Scientific Minds.</strong> Inventor Nikola Tesla and geophysicist Andrija Mohorovičić—namesake of the Moho discontinuity—have roots tied to Croatia.',
+        fNatureTitle: 'Nature & Culture',
+        fProtected: '<strong>Protected Nature.</strong> Nearly ten percent of Croatia’s area is protected across 8 national parks and 12 nature parks, including Plitvice Lakes and Krka.',
+        fBreeds: '<strong>Breeds & Flora.</strong> The Dalmatian dog originates from Dalmatia, and Croatia’s national flower is the iris (perunika).',
+        fWord: '<strong>Longest Word.</strong> One of the longest words in Croatian has 30 letters: <em>prijestolonasljednikovičičinima</em>.',
+        cardsTitle: 'Coves, Cities & Flavours', cardsSub: 'Discover hidden corners, nature, gastronomy, and tradition',
+        c1Title: 'Cities & Urban Stories', c1Desc: 'Stone gates, narrow alleys, morning coffee on the Riva, and daily life.',
+        c2Title: 'Nature, Beaches & Viewpoints', c2Desc: 'Pine viewpoints in the morning and crystal-clear Adriatic coves.',
+        c3Title: 'Culture & Gastronomy', c3Desc: 'Taverns, olive oil, indigenous wines, and seasonal dishes.',
+        c4Title: 'Winter in Croatia (Advent)', c4Desc: 'Lights, cinnamon, mulled wine, and festive winter atmosphere.',
+        backMap: '← Back to map', gmaps: 'Open in Google Maps', copyLink: 'Copy page link', copied: 'Copied!',
+        prev: '← Previous', next: 'Next →', loading: 'Loading...',
+        wx: { 0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 61: 'Light rain', 63: 'Rain', 80: 'Showers', 95: 'Thunderstorm' }
+      }
+    };
+
+    let currentLang = localStorage.getItem('cfol_lang') === 'en' ? 'en' : 'hr';
+
+    const PLACE_LIST = [
+      ['Umag', 'umag', 'Grad • Istra', 'Town • Istria', 45.4314, 13.5239],
+      ['Novigrad', 'novigrad', 'Grad • Istra', 'Town • Istria', 45.3167, 13.5667],
+      ['Poreč', 'porec', 'Grad • Istra', 'Town • Istria', 45.2269, 13.5956],
+      ['Vrsar', 'vrsar', 'Grad • Istra', 'Town • Istria', 45.1497, 13.6033],
+      ['Rovinj', 'rovinj', 'Grad • Istra', 'Town • Istria', 45.0812, 13.6387],
+      ['Fažana', 'fazana', 'Mjesto • Istra', 'Town • Istria', 44.9286, 13.8256],
+      ['Pula', 'pula', 'Grad • Istra', 'City • Istria', 44.8666, 13.8496],
+      ['Medulin', 'medulin', 'Mjesto • Istra', 'Town • Istria', 44.8219, 13.9372],
+      ['Rabac', 'rabac', 'Mjesto • Istra', 'Town • Istria', 45.0769, 14.1586],
+      ['Opatija', 'opatija', 'Grad • Kvarner', 'Town • Kvarner', 45.3378, 14.3053],
+      ['Lovran', 'lovran', 'Mjesto • Kvarner', 'Town • Kvarner', 45.2914, 14.2736],
+      ['Rijeka', 'rijeka', 'Grad • Kvarner', 'City • Kvarner', 45.3271, 14.4422],
+      ['Crikvenica', 'crikvenica', 'Grad • Kvarner', 'Town • Kvarner', 45.1772, 14.6922],
+      ['Novi Vinodolski', 'novi-vinodolski', 'Grad • Kvarner', 'Town • Kvarner', 45.1281, 14.7889],
+      ['Senj', 'senj', 'Grad • Podvelebit', 'Town • Northern Adriatic', 44.9894, 14.9058],
+      ['Karlobag', 'karlobag', 'Mjesto • Podvelebit', 'Town • Northern Adriatic', 44.5269, 15.0736],
+      ['Nin', 'nin', 'Grad • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 44.2431, 15.1825],
+      ['Zadar', 'zadar', 'Grad • Sjeverna Dalmacija', 'City • Northern Dalmatia', 44.1194, 15.2314],
+      ['Bibinje', 'bibinje', 'Mjesto • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 44.0725, 15.2836],
+      ['Sukošan', 'sukosan', 'Mjesto • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 44.0469, 15.3136],
+      ['Biograd na Moru', 'biograd-na-moru', 'Grad • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 43.9386, 15.4458],
+      ['Pakoštane', 'pakostane', 'Mjesto • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 43.9089, 15.5106],
+      ['Vodice', 'vodice', 'Grad • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 43.7606, 15.7822],
+      ['Šibenik', 'sibenik', 'Grad • Sjeverna Dalmacija', 'City • Northern Dalmatia', 43.7350, 15.8952],
+      ['Primošten', 'primosten', 'Mjesto • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 43.5867, 15.9353],
+      ['Rogoznica', 'rogoznica', 'Mjesto • Sjeverna Dalmacija', 'Town • Northern Dalmatia', 43.5278, 15.9669],
+      ['Trogir', 'trogir', 'Grad • Srednja Dalmacija', 'Town • Central Dalmatia', 43.5167, 16.2500],
+      ['Split', 'split', 'Grad • Srednja Dalmacija', 'City • Central Dalmatia', 43.5081, 16.4402],
+      ['Omiš', 'omis', 'Grad • Srednja Dalmacija', 'Town • Central Dalmatia', 43.4447, 16.6886],
+      ['Brela', 'brela', 'Mjesto • Srednja Dalmacija', 'Town • Central Dalmatia', 43.3694, 16.9325],
+      ['Baška Voda', 'baska-voda', 'Mjesto • Srednja Dalmacija', 'Town • Central Dalmatia', 43.3564, 16.9508],
+      ['Makarska', 'makarska', 'Grad • Srednja Dalmacija', 'Town • Central Dalmatia', 43.2969, 17.0200],
+      ['Tučepi', 'tucepi', 'Mjesto • Srednja Dalmacija', 'Town • Central Dalmatia', 43.2683, 17.0531],
+      ['Gradac', 'gradac', 'Mjesto • Južna Dalmacija', 'Town • Southern Dalmatia', 43.1069, 17.3458],
+      ['Ston', 'ston', 'Mjesto • Južna Dalmacija', 'Town • Southern Dalmatia', 42.8389, 17.6972],
+      ['Orebić', 'orebic', 'Mjesto • Južna Dalmacija', 'Town • Southern Dalmatia', 42.9767, 17.1778],
+      ['Dubrovnik', 'dubrovnik', 'Grad • Južna Dalmacija', 'City • Southern Dalmatia', 42.6507, 18.0944],
+      ['Cavtat', 'cavtat', 'Mjesto • Južna Dalmacija', 'Town • Southern Dalmatia', 42.5825, 18.2169],
+      ['Krk', 'krk', 'Otok • Kvarner', 'Island • Kvarner', 45.0256, 14.5753],
+      ['Cres', 'cres', 'Otok • Kvarner', 'Island • Kvarner', 44.9597, 14.4081],
+      ['Lošinj', 'losinj', 'Otok • Kvarner', 'Island • Kvarner', 44.5306, 14.4694],
+      ['Rab', 'rab', 'Otok • Kvarner', 'Island • Kvarner', 44.7561, 14.7608],
+      ['Pag', 'pag', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 44.4447, 15.0564],
+      ['Vir', 'vir', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 44.3039, 15.0833],
+      ['Dugi otok', 'dugi-otok', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 43.9720, 15.0930],
+      ['Ugljan', 'ugljan', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 44.0750, 15.1667],
+      ['Pašman', 'pasman', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 43.9500, 15.3833],
+      ['Murter', 'murter', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 43.8206, 15.5894],
+      ['Kornat', 'kornat', 'Otok • Sjeverna Dalmacija', 'Island • Northern Dalmatia', 43.8000, 15.3333],
+      ['Čiovo', 'ciovo', 'Otok • Srednja Dalmacija', 'Island • Central Dalmatia', 43.4950, 16.3100],
+      ['Šolta', 'solta', 'Otok • Srednja Dalmacija', 'Island • Central Dalmatia', 43.3830, 16.2990],
+      ['Brač', 'brac', 'Otok • Srednja Dalmacija', 'Island • Central Dalmatia', 43.3069, 16.6550],
+      ['Hvar', 'hvar', 'Otok • Srednja Dalmacija', 'Island • Central Dalmatia', 43.1729, 16.4411],
+      ['Vis', 'vis', 'Otok • Srednja Dalmacija', 'Island • Central Dalmatia', 43.0614, 16.1836],
+      ['Biševo', 'bisevo', 'Otok • Srednja Dalmacija', 'Island • Central Dalmatia', 42.9742, 16.0139],
+      ['Korčula', 'korcula', 'Otok • Južna Dalmacija', 'Island • Southern Dalmatia', 42.9597, 17.1358],
+      ['Lastovo', 'lastovo', 'Otok • Južna Dalmacija', 'Island • Southern Dalmatia', 42.7678, 16.9006],
+      ['Mljet', 'mljet', 'Otok • Južna Dalmacija', 'Island • Southern Dalmatia', 42.7428, 17.5433],
+      ['Lopud', 'lopud', 'Otok • Južna Dalmacija', 'Island • Southern Dalmatia', 42.6856, 17.9436],
+      ['Koločep', 'kolocep', 'Otok • Južna Dalmacija', 'Island • Southern Dalmatia', 42.6758, 18.0050],
+      ['Sinj', 'sinj', 'Grad • Dalmatinska zagora', 'Town • Dalmatian Hinterland', 43.7036, 16.6394],
+      ['Imotski', 'imotski', 'Grad • Dalmatinska zagora', 'Town • Dalmatian Hinterland', 43.4478, 17.2147],
+      ['Zagreb', 'zagreb', 'Grad • Kontinentalna Hrvatska', 'City • Continental Croatia', 45.8150, 15.9819],
+      ['Samobor', 'samobor', 'Grad • Kontinentalna Hrvatska', 'Town • Continental Croatia', 45.8011, 15.7108],
+      ['Varaždin', 'varazdin', 'Grad • Sjeverna Hrvatska', 'City • Northern Croatia', 46.3057, 16.3366],
+      ['Karlovac', 'karlovac', 'Grad • Kontinentalna Hrvatska', 'City • Continental Croatia', 45.4872, 15.5478],
+      ['Osijek', 'osijek', 'Grad • Slavonija', 'City • Slavonia', 45.5550, 18.6955],
+      ['Vukovar', 'vukovar', 'Grad • Slavonija', 'City • Slavonia', 45.3433, 19.0025]
+    ];
+
+    const destinations = PLACE_LIST.map(([name, slug, type, typeEn, lat, lng]) => ({
+      name,
+      slug,
+      type,
+      typeEn,
+      lat,
+      lng,
+      story: `${name} — otkrij priče, uvale, vidikovce i lokalnu atmosferu u sklopu @croatiafulloflove.`
+    }));
+
+    let creditsMap = {};
+    fetch('images/credits.json')
+      .then(r => r.ok ? r.json() : {})
+      .then(data => { creditsMap = data || {}; })
+      .catch(() => {});
+
+    let activeIndex = -1;
+    const mapTooltips = [];
+
+    function toggleLogoMenu(e) { e.stopPropagation(); document.getElementById('logo-menu')?.classList.toggle('open'); }
+    function closeLogoMenu() { document.getElementById('logo-menu')?.classList.remove('open'); }
+    function switchAboutTab(tab) {
+      const isAbout = tab !== 'privacy';
+      document.getElementById('tab-about').classList.toggle('active', isAbout);
+      document.getElementById('tab-privacy').classList.toggle('active', !isAbout);
+      document.getElementById('panel-about').classList.toggle('active', isAbout);
+      document.getElementById('panel-privacy').classList.toggle('active', !isAbout);
+      document.getElementById('modal-heading').textContent = isAbout ? 'O nama' : 'Privatnost';
+    }
+    function openAboutTab(tab) { closeLogoMenu(); switchAboutTab(tab); document.getElementById('about-modal').classList.add('open'); }
+    function closeAbout() { document.getElementById('about-modal').classList.remove('open'); }
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('logo-menu');
+      if (menu?.classList.contains('open') && !menu.contains(e.target) && !e.target.closest('.hero-hotspot')) closeLogoMenu();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLogoMenu(); closeAbout(); } });
+
+    function setLang(lang) {
+      currentLang = lang === 'en' ? 'en' : 'hr';
+      localStorage.setItem('cfol_lang', currentLang);
+      document.documentElement.lang = currentLang;
+      const t = i18n[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (t[k]) el.textContent = t[k]; });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => { const k = el.getAttribute('data-i18n-html'); if (t[k]) el.innerHTML = t[k]; });
+      document.getElementById('dest-search').placeholder = t.searchPh;
+      document.getElementById('wx-city-search').placeholder = t.wxSearchPh;
+      document.getElementById('wx-replace-btn').textContent = t.replaceBtn;
+      document.getElementById('dest-back').textContent = t.backMap;
+      document.getElementById('dest-gmaps').textContent = t.gmaps;
+      document.getElementById('dest-copy').textContent = t.copyLink;
+      document.getElementById('dest-prev').textContent = t.prev;
+      document.getElementById('dest-next').textContent = t.next;
+      syncSlotSelectLabels();
+      renderShowcaseCards();
+      if (activeIndex >= 0) {
+        const d = destinations[activeIndex];
+        document.getElementById('dest-badge').textContent = currentLang === 'en' ? d.typeEn : d.type;
+      }
+    }
+
+    function openDestinationPage(index, updateHash = true) {
+      if (index < 0 || index >= destinations.length) return;
+      activeIndex = index;
+      const d = destinations[index];
+      const page = document.getElementById('destination-page');
+      const imgEl = document.getElementById('dest-img');
+      imgEl.alt = d.name;
+      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = 'karte.jpg'; };
+      imgEl.src = `images/${d.slug}.jpg`;
+      document.getElementById('dest-badge').textContent = currentLang === 'en' ? d.typeEn : d.type;
+      document.getElementById('dest-title').textContent = d.name;
+      document.getElementById('dest-story').textContent = d.story;
+      const creditEl = document.getElementById('dest-credit');
+      const cr = creditsMap[d.slug];
+      if (cr?.text) {
+        creditEl.innerHTML = cr.source ? `<a href="${cr.source}" target="_blank" rel="noopener">${cr.text}</a>` : cr.text;
+      } else {
+        creditEl.textContent = 'Ilustracija: @croatiafulloflove';
+      }
+      document.getElementById('dest-gmaps').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.name);
+      page.classList.add('active');
+      if (updateHash) location.hash = '#destinacija/' + d.slug;
+      page.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function closeDestinationPage() { document.getElementById('destination-page').classList.remove('active'); }
+    function stepDestination(delta) { if (activeIndex >= 0) openDestinationPage((activeIndex + delta + destinations.length) % destinations.length); }
+    function copyDestLink() {
+      if (activeIndex < 0) return;
+      navigator.clipboard?.writeText('#destinacija/' + destinations[activeIndex].slug);
+      const btn = document.getElementById('dest-copy');
+      const old = btn.textContent; btn.textContent = i18n[currentLang].copied;
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    }
+    function renderSearchChips() {
+      const q = document.getElementById('dest-search').value.trim().toLowerCase();
+      const box = document.getElementById('search-results');
+      box.innerHTML = '';
+      if (!q) return;
+      destinations.map((d, i) => ({ d, i })).filter(({ d }) => d.name.toLowerCase().includes(q) || d.type.toLowerCase().includes(q)).slice(0, 12).forEach(({ d, i }) => {
+        const b = document.createElement('button'); b.className = 'chip-btn'; b.textContent = d.name;
+        b.onclick = () => { map.setView([d.lat, d.lng], 9, { animate: true }); openDestinationPage(i); };
+        box.appendChild(b);
+      });
+    }
+
+    const map = L.map('map').setView([44.45, 16.4], 7);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Satelit &copy; Esri', maxZoom: 18 }).addTo(map);
+    destinations.forEach((d, idx) => {
+      const marker = L.circleMarker([d.lat, d.lng], { radius: 5.5, color: '#FFFFFF', weight: 2, fillColor: '#C99A2E', fillOpacity: 0.96 }).addTo(map);
+      const tip = marker.bindTooltip(d.name, { permanent: true, direction: 'right', offset: [8, 0], className: 'city-label', interactive: true });
+      mapTooltips.push(tip);
+      marker.on('click', () => { map.setView([d.lat, d.lng], 9, { animate: true }); openDestinationPage(idx); });
+      tip.on('click', () => { map.setView([d.lat, d.lng], 9, { animate: true }); openDestinationPage(idx); });
+    });
+
+    const DEFAULT_WX_NAMES = ['Zagreb', 'Split', 'Zadar', 'Dubrovnik'];
+    const WX_SLOTS_KEY = 'cfol_wx_slots_v1';
+    let wxSlotIndices = [];
+    let wxSelectedSlot = 0;
+    let wxDataByIndex = {};
+
+    function getWxIcon(code) {
+      if (code === 0) return '☀️';
+      if (code === 1 || code === 2) return '⛅';
+      if (code === 3) return '☁️';
+      if (code === 45 || code === 48) return '🌫️';
+      if (code >= 61 && code <= 67) return '🌧️';
+      if (code >= 80 && code <= 82) return '🌦️';
+      if (code >= 95) return '⛈️';
+      return '🌤️';
+    }
+    function getWeatherTheme(code, isDay) {
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'theme-snow';
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'theme-rain';
+      if (isDay === 0) return 'theme-night';
+      if (code === 0) return 'theme-sun';
+      return 'theme-sky';
+    }
+    function getDefaultSlotIndices() {
+      return DEFAULT_WX_NAMES.map(name => {
+        const i = destinations.findIndex(d => d.name.toLowerCase() === name.toLowerCase());
+        return i >= 0 ? i : 0;
+      });
+    }
+    function syncSlotSelectLabels() {
+      const sel = document.getElementById('wx-slot-select');
+      if (!sel) return;
+      const prefix = currentLang === 'en' ? 'Slot' : 'Kartica';
+      Array.from(sel.options).forEach((opt, i) => {
+        opt.textContent = `${prefix} ${i + 1}: ${destinations[wxSlotIndices[i]]?.name || ''}`;
+      });
+      sel.value = String(wxSelectedSlot);
+    }
+    function initWeatherShowcase() {
+      document.getElementById('wx-cities-datalist').innerHTML = destinations.map(d => `<option value="${d.name}"></option>`).join('');
+      try {
+        const saved = JSON.parse(localStorage.getItem(WX_SLOTS_KEY) || 'null');
+        wxSlotIndices = (Array.isArray(saved) && saved.length === 4 && saved.every(i => i >= 0 && i < destinations.length)) ? saved : getDefaultSlotIndices();
+      } catch { wxSlotIndices = getDefaultSlotIndices(); }
+      syncSlotSelectLabels();
+      renderShowcaseCards();
+      fetchShowcaseWeather();
+    }
+    function applyWeatherCityFromInput() {
+      const q = (document.getElementById('wx-city-search').value || '').trim().toLowerCase();
+      if (!q) return;
+      const found = destinations.findIndex(d => d.name.toLowerCase() === q || d.name.toLowerCase().includes(q));
+      if (found < 0) return;
+      wxSelectedSlot = Number(document.getElementById('wx-slot-select').value || 0);
+      wxSlotIndices[wxSelectedSlot] = found;
+      localStorage.setItem(WX_SLOTS_KEY, JSON.stringify(wxSlotIndices));
+      syncSlotSelectLabels();
+      renderShowcaseCards();
+      fetchShowcaseWeather();
+    }
+    function resetWeatherSlots() {
+      wxSlotIndices = getDefaultSlotIndices();
+      localStorage.setItem(WX_SLOTS_KEY, JSON.stringify(wxSlotIndices));
+      syncSlotSelectLabels();
+      renderShowcaseCards();
+      fetchShowcaseWeather();
+    }
+    function onShowcaseCardClick(slotIdx, destIdx) {
+      wxSelectedSlot = slotIdx;
+      syncSlotSelectLabels();
+      renderShowcaseCards();
+      map.setView([destinations[destIdx].lat, destinations[destIdx].lng], 9, { animate: true });
+      openDestinationPage(destIdx, true);
+    }
+    function renderShowcaseCards() {
+      const wrap = document.getElementById('weather-cards-4');
+      if (!wrap) return;
+      const t = i18n[currentLang];
+      const locale = currentLang === 'en' ? 'en-GB' : 'hr-HR';
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+      const dateStr = now.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+      wrap.innerHTML = wxSlotIndices.map((destIdx, slotIdx) => {
+        const d = destinations[destIdx] || destinations[0];
+        const cur = wxDataByIndex[destIdx];
+        const code = cur ? cur.weather_code : 1;
+        const temp = cur && typeof cur.temperature_2m === 'number' ? `${Math.round(cur.temperature_2m)}°` : '—°';
+        const desc = cur ? (t.wx[code] || 'OK') : t.loading;
+        return `
+          <div class="wx-banner-card ${getWeatherTheme(code, cur?.is_day ?? 1)} ${slotIdx === wxSelectedSlot ? 'selected' : ''}" onclick="onShowcaseCardClick(${slotIdx}, ${destIdx})">
+            <div class="wx-left">
+              <div class="wx-cond">${getWxIcon(code)} <span>${desc}</span></div>
+              <div class="wx-big-temp">${temp}</div>
+            </div>
+            <div class="wx-right">
+              <div class="wx-clock">${timeStr}</div>
+              <div class="wx-date">${dateStr}</div>
+              <div class="wx-place">${d.name}</div>
+            </div>
+          </div>`;
+      }).join('');
+      destinations.forEach((item, i) => {
+        const cur = wxDataByIndex[i];
+        if (mapTooltips[i]) mapTooltips[i].setContent(cur ? `${item.name} · ${Math.round(cur.temperature_2m)}°C` : item.name);
+      });
+    }
+    async function fetchShowcaseWeather() {
+      const uniqueIndices = Array.from(new Set(wxSlotIndices));
+      const lats = uniqueIndices.map(i => destinations[i].lat).join(',');
+      const lngs = uniqueIndices.map(i => destinations[i].lng).join(',');
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=temperature_2m,weather_code,wind_speed_10m,is_day`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Weather fetch failed');
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(item => item.current) : [data.current];
+        uniqueIndices.forEach((destIdx, i) => { if (list[i]) wxDataByIndex[destIdx] = list[i]; });
+        renderShowcaseCards();
+      } catch { renderShowcaseCards(); }
+    }
+
+    initWeatherShowcase();
+    setLang(currentLang);
+  </script>
+</body>
+</html>
